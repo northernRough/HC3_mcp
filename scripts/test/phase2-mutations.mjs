@@ -109,32 +109,69 @@ try {
     }
 
     // ============================================================
-    // [3] Room lifecycle
-    // Skipped if HC3 is in STARTING_SERVICES — POST /api/rooms returns
-    // "Invalid request" 400 in that state regardless of payload (verified
-    // via direct curl). Test will run normally on a healthy controller.
+    // [3] Section and room lifecycle
+    // HC3 can report refreshStates status STARTING_SERVICES indefinitely
+    // (seen 20 Nov 2026) while room and section creation work normally, so
+    // the status is logged, not used to skip.
     // ============================================================
-    console.log('\n[3] Room lifecycle');
+    console.log('\n[3] Section and room lifecycle');
     let testRoomId = null;
     const rsCheck = await call('get_refresh_states', {});
     const rsStatus = unwrap(rsCheck)?.status || '';
-    if (rsStatus === 'STARTING_SERVICES') {
-        console.log(`  - skipped (controller status=${rsStatus}; rooms-creation panel unavailable)`);
-    } else {
-        const rC = await call('create_room', { name: `${SANDBOX_HYPHEN}_room`, sectionID: 219, category: 'other' });
-        const created = unwrap(rC);
-        testRoomId = created?.id || created?.room?.id;
-        check('create_room', !isErr(rC) && !!testRoomId, errMsg(rC).slice(0,160));
-        if (testRoomId) cleanup.push(() => call('delete_room', { roomId: testRoomId }));
+    if (rsStatus && rsStatus !== 'RUNNING') console.log(`  (controller status=${rsStatus}; running anyway)`);
+    {
+        // Two sandbox sections; names stay under HC3's 20-char cut.
+        const rS1 = await call('create_section', { name: `${SANDBOX_HYPHEN}_s1` });
+        const s1 = unwrap(rS1)?.sectionId;
+        check('create_section', !isErr(rS1) && !!s1, errMsg(rS1).slice(0,160));
+        if (s1) cleanup.push(() => call('delete_section', { sectionId: s1 }));
+        const rS2 = await call('create_section', { name: `${SANDBOX_HYPHEN}_s2` });
+        const s2 = unwrap(rS2)?.sectionId;
+        if (s2) cleanup.push(() => call('delete_section', { sectionId: s2 }));
 
-        if (testRoomId) {
-            const rM = await call('modify_room', { roomId: testRoomId, name: `${SANDBOX_HYPHEN}_room_renamed` });
-            check('modify_room (rename)', !isErr(rM), errMsg(rM).slice(0,160));
+        const rLong = await call('create_section', { name: 'X'.repeat(21) });
+        check('create_section refuses a name HC3 would cut', isErr(rLong) && /20/.test(errMsg(rLong)));
 
-            const rG = await call('get_room', { roomId: testRoomId });
-            const got = unwrap(rG);
-            check('readback shows new name', got?.name === `${SANDBOX_HYPHEN}_room_renamed`,
-                `name=${JSON.stringify(got?.name)}`);
+        if (s1 && s2) {
+            const rN = await call('modify_section', { sectionId: s1, name: `${SANDBOX_HYPHEN}_s1b` });
+            check('modify_section (rename)', !isErr(rN), errMsg(rN).slice(0,160));
+
+            const rMv = await call('move_section', { sectionId: s2, beforeSectionId: s1 });
+            const ord = unwrap(rMv)?.order ?? [];
+            const p1 = ord.findIndex(x => x.id === s1), p2 = ord.findIndex(x => x.id === s2);
+            check('move_section puts s2 directly above s1', !isErr(rMv) && p2 >= 0 && p2 === p1 - 1, errMsg(rMv).slice(0,160));
+            const rEnd = await call('move_section', { sectionId: s2, toEnd: true });
+            const ord2 = unwrap(rEnd)?.order ?? [];
+            check('move_section toEnd makes s2 last', !isErr(rEnd) && ord2[ord2.length - 1]?.id === s2, errMsg(rEnd).slice(0,160));
+            const rSame = await call('move_section', { sectionId: s1, beforeSectionId: s1 });
+            check('move_section refuses a section before itself', isErr(rSame));
+            const rBad = await call('move_section', { sectionId: s1, beforeSectionId: 987654 });
+            check('move_section refuses an unknown target', isErr(rBad) && /no section/.test(errMsg(rBad)));
+
+            const rNoIcon = await call('create_room', { name: `${SANDBOX_HYPHEN}_x`, sectionID: s1, category: 'other' });
+            check('create_room refuses a missing icon before sending', isErr(rNoIcon) && /icon/.test(errMsg(rNoIcon)));
+
+            const rC = await call('create_room', { name: `${SANDBOX_HYPHEN}_r`, sectionID: s1, category: 'other', icon: 'unsigned' });
+            testRoomId = unwrap(rC)?.roomId;
+            check('create_room', !isErr(rC) && !!testRoomId, errMsg(rC).slice(0,160));
+            if (testRoomId) cleanup.push(() => call('delete_room', { roomId: testRoomId }));
+
+            if (testRoomId) {
+                const rM = await call('modify_room', { roomId: testRoomId, fields: { name: `${SANDBOX_HYPHEN}_rr` } });
+                check('modify_room (rename)', !isErr(rM), errMsg(rM).slice(0,160));
+                const got = unwrap(await call('get_room', { roomId: testRoomId }));
+                check('readback shows new name', got?.name === `${SANDBOX_HYPHEN}_rr`, `name=${JSON.stringify(got?.name)}`);
+
+                const rRefuse = await call('delete_section', { sectionId: s1 });
+                check('delete_section refuses a section with rooms', isErr(rRefuse) && /reassign_to/.test(errMsg(rRefuse)));
+                const still = unwrap(await call('get_room', { roomId: testRoomId }));
+                check('room survives the refused delete', still?.id === testRoomId);
+
+                const rDel = await call('delete_section', { sectionId: s1, reassign_to: s2 });
+                check('delete_section with reassign_to', !isErr(rDel), errMsg(rDel).slice(0,160));
+                const moved = unwrap(await call('get_room', { roomId: testRoomId }));
+                check('room moved to s2 and survived', moved?.sectionID === s2, `sectionID=${moved?.sectionID}`);
+            }
         }
     }
 
@@ -223,7 +260,7 @@ try {
             const rDelF = await call('delete_quickapp_file', { deviceId: testQaId, fileName: 'helper' });
             check('delete_quickapp_file', !isErr(rDelF), errMsg(rDelF).slice(0,160));
 
-            const rRestart = await call('restart_quickapp', { deviceId: testQaId });
+            const rRestart = await call('restart_quickapp', { quickAppId: testQaId });
             check('restart_quickapp', !isErr(rRestart), errMsg(rRestart).slice(0,160));
         }
     }

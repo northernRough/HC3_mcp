@@ -1,6 +1,6 @@
 # Friction triage
 
-_Generated 2026-11-19 23:37 UTC from 236 entries at `/var/lib/hc3-mcp/friction.jsonl`._
+_Generated 2026-11-20 00:29 UTC from 241 entries at `/var/lib/hc3-mcp/friction.jsonl`._
 
 
 Every row below is a **candidate, not a finding**. Re-test each against a live
@@ -60,7 +60,7 @@ cheapest wins available.
 | confirmed, fixed 4.35.0 | 2 | `report_finding` | 12d ago | report_finding requires reproduction. <br>_Triaged 13 Nov 2026 against the Pi's log (/var/lib/hc3-mcp/friction.jsonl). Nine refusals, one missing field at a time (tool, reproduction, expected, actual), so a caller can need four round trips to file one finding, the moment findings are likeliest to be dropped. Fix: name every missing field in one error._ |
 | by-design | 2 | `patch_quickapp_file` | 12d ago | patch_quickapp_file refused edit 1 of 1: The text was not found. It must match byte for byte, including indent <br>_A stale or mis-indented `old` refused with nothing written. Working as intended, though a run of these on one file usually means the caller is holding an out-of-date copy._ |
 | by-design | 2 | `update_climate_zone` | 18d ago | HTTP 400: Bad Request (PUT /api/panels/climate/14) - {"type":"ERROR","reason":"validation error","message":"mo <br>_Triaged 13 Nov 2026 against the Pi's log (/var/lib/hc3-mcp/friction.jsonl). HC3's own validation (minimum gap between heating and cooling setpoints per slot), and the message names the slot. Worth stating the rule in the tool description. Rule stated in the tool description since 4.37.0._ |
-| by-design | 2 | `create_global_variable` | 33d ago | create_global_variable requires a non-empty varName. <br>_Triaged 13 Nov 2026 against the Pi's log (/var/lib/hc3-mcp/friction.jsonl). Argument guard._ |
+| by-design | 2 | `create_global_variable` | 34d ago | create_global_variable requires a non-empty varName. <br>_Triaged 13 Nov 2026 against the Pi's log (/var/lib/hc3-mcp/friction.jsonl). Argument guard._ |
 | confirmed, fixed 4.27.0 | 2 | `get_device_parameters` | 80d ago | HTTP 404: Not Found <br>_Same bare 404. The opening device read is the tool's only unguarded request, so every one of these was a device that does not exist; it now says so._ |
 | confirmed, fixed 4.21.2 | 2 | `get_icon` | 96d ago | get_icon: could not fetch 'User1052' (device, .svg). HC3 returns 200 with a placeholder for missing icons rath <br>_The candidate paths omitted a segment: user device icons live at /assets/userIcons/devices/User<N>/. The tool's own error text asserted they were not served under any /assets path, which was a wrong negative, and a unit test pinned that assertion in place._ |
 | confirmed, fixed 4.18.0 | 2 | `create_scene` | 96d ago | HTTP 400: Bad Request - {"type":"ERROR","reason":"SceneValidationError","message":"SceneError: /opt/fibaro/lua <br>_`conditions` sent as a structure rather than a Lua source string. Refused locally now, with the Lua to send instead printed in the error._ |
@@ -68,20 +68,135 @@ cheapest wins available.
 | untested | 1 | `get_debug_messages` | 1d ago | HC3 did not answer GET /api/debugMessages within 15 s. <br>_Triaged 19 Nov 2026 against the Pi's log (/var/lib/hc3-mcp/friction.jsonl). Three different tools timed out at 15 s within two minutes on 18 Nov 18:24-18:26: the gateway stopped answering, not this tool. Same week as the HC3 reboots of 13-18 Nov. Cause on the HC3 side not established._ |
 | untested | 1 | `restart_quickapp` | 1d ago | HC3 did not answer POST /api/plugins/restart within 15 s. <br>_Triaged 19 Nov 2026 against the Pi's log (/var/lib/hc3-mcp/friction.jsonl). Three different tools timed out at 15 s within two minutes on 18 Nov 18:24-18:26: the gateway stopped answering, not this tool. Same week as the HC3 reboots of 13-18 Nov. Cause on the HC3 side not established._ |
 | untested | 1 | `filter_devices` | 1d ago | HC3 did not answer POST /api/devices/filter within 15 s. <br>_Triaged 19 Nov 2026 against the Pi's log (/var/lib/hc3-mcp/friction.jsonl). Three different tools timed out at 15 s within two minutes on 18 Nov 18:24-18:26: the gateway stopped answering, not this tool. Same week as the HC3 reboots of 13-18 Nov. Cause on the HC3 side not established._ |
-| by-design | 1 | `control_device` | 1d ago | Device 3679 (wall & recess) does not declare action 'poll'. Valid actions for this device: configureFavoritePo <br>_The pre-check working. HC3 silently accepts and drops invalid actions on QuickApps with an empty actions map, so this refusal is the only signal a caller gets._ |
+| by-design | 1 | `control_device` | 2d ago | Device 3679 (wall & recess) does not declare action 'poll'. Valid actions for this device: configureFavoritePo <br>_The pre-check working. HC3 silently accepts and drops invalid actions on QuickApps with an empty actions map, so this refusal is the only signal a caller gets._ |
 | untested | 1 | `update_device_property` | 4d ago | update_device_property does not write wakeUpTime: it changes only a stale copy on the device record and never  |
 | untested | 1 | `get_quickapp_variable` | 5d ago | get_quickapp_variable: unknown argument 'variableName'. Nothing was done. This tool accepts: deviceId, name. |
 | untested | 1 | `get_devices` | 5d ago | get_devices: unknown argument 'visible'. Nothing was done. This tool accepts: roomId, deviceType, interface. |
 | untested | 1 | `calibrate_dimmer` | 5d ago | calibrate_dimmer: writing parameter 2 = 99 (open the maximum for the sweep) sent no radio frames to node 43, s |
 | untested | 1 | `calibrate_dimmer` | 5d ago | calibrate_dimmer: writing parameter 50 = 2 (power reports every 2% change, for the sweep) sent no radio frames |
 | untested | 1 | `patch_quickapp_file` | 5d ago | patch_quickapp_file: unknown arguments 'oldText', 'newText'. Nothing was done. This tool accepts: deviceId, fi |
-| untested | 1 | `get_device_parameters` | 5d ago | get_device_parameters: refreshFromDevice must be an array of up to 20 parameter numbers (1-255). |
-| untested | 1 | `get_zwave_node_diagnostics` | 5d ago | get_zwave_node_diagnostics: unknown argument 'nodeId'. Nothing was done. This tool accepts: min_outgoing_faile |
+| untested | 1 | `get_device_parameters` | 6d ago | get_device_parameters: refreshFromDevice must be an array of up to 20 parameter numbers (1-255). |
+| untested | 1 | `get_zwave_node_diagnostics` | 6d ago | get_zwave_node_diagnostics: unknown argument 'nodeId'. Nothing was done. This tool accepts: min_outgoing_faile |
 | untested | 1 | `find_devices_by_name` | 6d ago | find_devices_by_name: unknown argument 'exact' (did you mean 'exactMatch'?). Nothing was done. This tool accep |
 | untested | 1 | `get_quickapp_variable` | 6d ago | get_quickapp_variable: missing required argument: name (Variable name). Nothing was done. |
 
 
-## Submitted findings — 72
+## Submitted findings — 77
+
+
+### `create_room` — 0d ago
+
+
+**Verdict:** confirmed, fixed 4.46.0
+
+
+_Filed and verified 20 Nov 2026 on throwaway sections/rooms. create_room requires sectionID, category, icon from 4.46.0._
+
+
+**Expected:** create_room with just a name works, as its schema says (icon "Defaults to HC3 default if omitted"; only name required).
+
+
+**Actual:** HTTP 400 {"reason":"Missing parameters","message":"name, sectionID, category or icon not given"} whenever any of sectionID, category or icon is missing.
+
+
+**Reproduction:**
+
+scripts/probe-sections-2.mjs, 20 Nov 2026: POST /api/rooms with {name, sectionID, category:"other", icon:"unsigned"} -> 201; dropping exactly one of icon / category / sectionID -> 400 each time.
+
+
+**Cost:** The tool's schema invites a call that always fails. Fixed in 4.46.0: sectionID, category, icon required and checked before sending.
+
+
+### `general` — 0d ago
+
+
+**Verdict:** confirmed, fixed 4.46.0
+
+
+_Filed and verified 20 Nov 2026 on throwaway sections/rooms (two findings filed in the same second share this key). delete_section (4.46.0) refuses a section with rooms unless reassign_to, because HC3 deletes the rooms with it; move_section reorders via POST /api/sortOrder slide; modify_section renames only; names over 20 refused._
+
+
+**Expected:** PUT /api/sections/{id} {sortOrder} reorders a section (the HC3 spec's SectionUpdateRequest lists sortOrder); names are stored as sent.
+
+
+**Actual:** PUT sortOrder (alone or in a full body) returns 200 and is ignored; POST with sortOrder too. Names over 20 chars are silently cut to 20. `modified` is not bumped by PUT. Reordering works only via POST /api/sortOrder {from:<sectionId>, to:<targetSectionId>, fromType:"section", toType:"section", action:"slide"} (taken from the web UI bundle; HC3 answers "Wrong action" to move/after/before): `from` takes `to`'s place. from == to makes HC3 not answer for 15 s. A `to` that is not a section id moves `from` to the top (sortOrder 0) and shifts every other section +1. New sections get an ever-increasing sortOrder (gaps).
+
+
+**Reproduction:**
+
+scripts/probe-sections.mjs and probe-sections-sort.mjs on throwaway sections, 20 Nov 2026, 5.220.15. One variable per arm: PUT {sortOrder:99} vs read-back (unchanged 7); POST /api/sortOrder slide from=B to=A -> A:13 B:12; from=to -> 15 s timeout; to=13 (not an id) -> A:0, real sections +1 (relative order kept after cleanup). GET /api/sortOrder -> 405 (route exists), nonsense path -> 501.
+
+
+**Cost:** A modify_section that PUTs sortOrder would verify as stored-wrong or, worse, report success. 4.46.0 reorders via /api/sortOrder only with an existing target id and refuses from==to. Spec files are served at /assets/docs/hc/<name>.json (sections.json, sortOrder.json) — a useful undocumented source.
+
+
+### `general` — 0d ago
+
+
+**Verdict:** confirmed, fixed 4.46.0
+
+
+_Filed and verified 20 Nov 2026 on throwaway sections/rooms (two findings filed in the same second share this key). delete_section (4.46.0) refuses a section with rooms unless reassign_to, because HC3 deletes the rooms with it; move_section reorders via POST /api/sortOrder slide; modify_section renames only; names over 20 refused._
+
+
+**Expected:** DELETE /api/sections/{id} on a section that still holds rooms is refused, or leaves the rooms in place.
+
+
+**Actual:** DELETE returns 200 null and deletes the section AND every room in it (GET /api/rooms/{id} -> 404). Devices in those rooms survive and move to the default room (roomID -> the isDefault room). The room records (name, icon, category, defaultSensors) are lost.
+
+
+**Reproduction:**
+
+scripts/probe-sections-2.mjs and probe-sections-3.mjs, 20 Nov 2026, firmware 5.220.15: throwaway section + throwaway room (+ throwaway QuickApp moved into the room). DELETE section -> room 404, QuickApp roomID = default room. Control: DELETE of an empty throwaway section -> 200, nothing else changes (probe-sections.mjs).
+
+
+**Cost:** A naive delete_section would silently destroy rooms. delete_section in 4.46.0 refuses a section with rooms unless they are moved first.
+
+
+### `get_rooms` — 0d ago
+
+
+**Verdict:** confirmed, fixed 4.45.0
+
+
+_Filed and verified 20 Nov 2026 on throwaway sections/rooms. move_section (4.46.0) reorders via POST /api/sortOrder slide; modify_section renames only; names over 20 refused._
+
+
+**Expected:** A tool to list room sections (the grouping above rooms, e.g. a "Bedrooms" section holding several rooms), and to create/rename/reorder/delete them, since create_room/modify_room already accept sectionID.
+
+
+**Actual:** No section tool exists. Built a workaround with a raw client call: GET /api/sections returns [{id,name,sortOrder}] (6 sections here); GET /api/sections/{id} returns {id,name,created,modified,sortOrder}. Rooms carry sectionID, so grouping rooms by section works client-side.
+
+
+**Reproduction:**
+
+Read-only, 20 Nov 2026, firmware 5.2x: hc3.request('/api/sections') -> array of 6; hc3.request('/api/sections/<id>') -> single object. Varying one thing: /api/sections vs /api/rooms; both 200 with real JSON (not the UI index.html placeholder). Write endpoints (POST/PUT/DELETE /api/sections) NOT tested.
+
+
+**Cost:** Missing capability: agents cannot discover section ids, so modify_room's sectionID is unusable without a raw call. Suggest get_sections (with rooms per section) and, after testing writes on a throwaway, create/modify/delete_section.
+
+
+### `general` — 0d ago
+
+
+**Verdict:** untested
+
+
+**Expected:** A tool returning HC3 sections (GET /api/sections: id and name), so a room's sectionID can be resolved to a section name such as a floor or wing.
+
+
+**Actual:** get_rooms and get_system_context return sectionID on every room (values 223, 224, 225, 226, 1226, 1227) but no tool returns the section list or names. A ToolSearch for "section" found no sections tool.
+
+
+**Reproduction:**
+
+Call get_rooms: each room has sectionID. Search the server's tools for a sections endpoint: none exists. Not tested whether /api/sections itself answers on this firmware (5.220.15), as there is no raw GET tool to try it.
+
+
+**Cost:** Building a wall-panel UI grouped by the HC3's own sections; had to infer section names from the rooms in each. Suggested fix: add get_sections (GET /api/sections) or include section names in get_rooms output.
+
+
+_Reported by Claude (claude.ai), wall panel design session_
 
 
 ### `general` — 2d ago
@@ -151,7 +266,7 @@ Variable: the wakeUpTime value queued through update_device_property (POST /api/
 **Cost:** Two clean-ish tests point the same way: update_device_property wakeUpTime changes only HC3's record and does not reconfigure the device. A read-back of wakeUpTime therefore proves nothing about the device. Suggested fix: say this in the tool description and in silent_writes, and test PUT /api/devices/{id} properties.wakeUpTime (modify_device) as the path that might actually transmit. Side effect: the record was left showing 600 when the device was probably still on 43200; I restored the record to 43200.
 
 
-### `get_system_info` — 4d ago
+### `get_system_info` — 5d ago
 
 
 **Verdict:** untested
@@ -1327,7 +1442,7 @@ Create a lua scene whose actions are: fibaro.debug("T", tostring(net and net.TCP
 **Cost:** Raw TCP probes (e.g. AV receiver IP control) cannot be done with the create_scene/run_scene_sync probe pattern; they need a temporary QuickApp instead. Suggest adding this to get_hc3_lua_scenes_guide.
 
 
-### `set_device_parameter` — 33d ago
+### `set_device_parameter` — 34d ago
 
 
 **Verdict:** confirmed, fixed 4.36.0

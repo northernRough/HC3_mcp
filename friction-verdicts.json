@@ -810,6 +810,30 @@
       "resolvedIn": "4.44.0",
       "resolvedAt": 1795131206,
       "note": "Isolated 19 Nov 2026 with scripts/probe-multi-return.mjs (identical Lua in a throwaway QuickApp and scene): fibaro.getGlobalVariable returns (value, modified) in a QuickApp and one value in a scene; fibaro.getValue returns one value in both. The original fix bracketed three calls; only the two getGlobalVariable ones mattered. Documented in both Lua guides."
+    },
+    {
+      "at": 1795133590,
+      "tool": "get_rooms",
+      "verdict": "confirmed",
+      "resolvedIn": "4.45.0",
+      "resolvedAt": 1795134407,
+      "note": "Filed and verified 20 Nov 2026 on throwaway sections/rooms. move_section (4.46.0) reorders via POST /api/sortOrder slide; modify_section renames only; names over 20 refused."
+    },
+    {
+      "at": 1795134129,
+      "tool": "general",
+      "verdict": "confirmed",
+      "resolvedIn": "4.46.0",
+      "resolvedAt": 1795134407,
+      "note": "Filed and verified 20 Nov 2026 on throwaway sections/rooms (two findings filed in the same second share this key). delete_section (4.46.0) refuses a section with rooms unless reassign_to, because HC3 deletes the rooms with it; move_section reorders via POST /api/sortOrder slide; modify_section renames only; names over 20 refused."
+    },
+    {
+      "at": 1795134129,
+      "tool": "create_room",
+      "verdict": "confirmed",
+      "resolvedIn": "4.46.0",
+      "resolvedAt": 1795134407,
+      "note": "Filed and verified 20 Nov 2026 on throwaway sections/rooms. create_room requires sectionID, category, icon from 4.46.0."
     }
   ]
 }

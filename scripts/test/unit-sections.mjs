@@ -52,5 +52,67 @@ await check('no arguments at all works', async () => {
   assert.equal(r.sections.length, 3);
 });
 
+// ---- write tools: guards that must refuse BEFORE anything is sent ----
+function recorder(sections, roomsList) {
+  const sent = [];
+  return { sent, async request(url, method = 'GET', body) {
+    if (method !== 'GET') { sent.push([method, url, body]); }
+    if (url === '/api/sections') return sections;
+    if (url === '/api/rooms') return roomsList;
+    const m = url.match(/^\/api\/rooms\/(\d+)$/);
+    if (m && method === 'GET') return roomsList.find(r => r.id === Number(m[1]));
+    if (m && method === 'PUT') { const r = roomsList.find(x => x.id === Number(m[1])); Object.assign(r, body); return r; }
+    if (/^\/api\/sections\/\d+$/.test(url) && method === 'DELETE') {
+      const id = Number(url.split('/').pop()); const i = sections.findIndex(x => x.id === id); sections.splice(i, 1); return null;
+    }
+    if (/^\/api\/sections\/\d+$/.test(url) && method === 'GET') {
+      const id = Number(url.split('/').pop()); const f = sections.find(x => x.id === id);
+      if (!f) { const e = new Error('HTTP 404: Not Found'); e.status = 404; throw e; } return f;
+    }
+    throw new Error(`unexpected ${method} ${url}`);
+  } };
+}
+const H = rooms.handlers;
+const secs = () => [{ id: 10, name: 'A', sortOrder: 1 }, { id: 20, name: 'B', sortOrder: 2 }];
+
+await check('create_section refuses a name over 20 chars, sends nothing', async () => {
+  const f = recorder(secs(), []);
+  await assert.rejects(H.create_section(f, { name: 'x'.repeat(21) }), /cuts section names to 20/);
+  assert.equal(f.sent.length, 0);
+});
+await check('move_section refuses before-itself and unknown ids, sends nothing', async () => {
+  const f = recorder(secs(), []);
+  await assert.rejects(H.move_section(f, { sectionId: 10, beforeSectionId: 10 }), /before itself/);
+  await assert.rejects(H.move_section(f, { sectionId: 10, beforeSectionId: 99 }), /no section 99/);
+  await assert.rejects(H.move_section(f, { sectionId: 10 }), /exactly one/);
+  await assert.rejects(H.move_section(f, { sectionId: 10, beforeSectionId: 20, toEnd: true }), /exactly one/);
+  assert.equal(f.sent.length, 0);
+});
+await check('delete_section refuses a section with rooms, sends nothing', async () => {
+  const f = recorder(secs(), [{ id: 1, name: 'R', sectionID: 10 }]);
+  await assert.rejects(H.delete_section(f, { sectionId: 10 }), /holds 1 room\(s\) \(R\).*reassign_to/);
+  await assert.rejects(H.delete_section(f, { sectionId: 10, reassign_to: 10 }), /not another existing section/);
+  assert.equal(f.sent.length, 0);
+});
+await check('delete_section refuses the only section', async () => {
+  const f = recorder([{ id: 10, name: 'A', sortOrder: 1 }], []);
+  await assert.rejects(H.delete_section(f, { sectionId: 10 }), /only section/);
+  assert.equal(f.sent.length, 0);
+});
+await check('delete_section with reassign_to moves rooms, then deletes', async () => {
+  const rs = [{ id: 1, name: 'R', sectionID: 10 }, { id: 2, name: 'S', sectionID: 20 }];
+  const f = recorder(secs(), rs);
+  const r = await H.delete_section(f, { sectionId: 10, reassign_to: 20 });
+  assert.deepEqual(r.roomsMoved, [{ id: 1, name: 'R' }]);
+  assert.equal(rs[0].sectionID, 20);
+  assert.deepEqual(f.sent.map(x => x[0] + ' ' + x[1]), ['PUT /api/rooms/1', 'DELETE /api/sections/10']);
+});
+await check('create_room refuses missing sectionID/category/icon, sends nothing', async () => {
+  const f = recorder(secs(), []);
+  await assert.rejects(H.create_room(f, { name: 'X', sectionID: 10, category: 'other' }), /missing icon/);
+  await assert.rejects(H.create_room(f, { name: 'X' }), /missing sectionID, category, icon/);
+  assert.equal(f.sent.length, 0);
+});
+
 if (failures) { console.log(`\n${failures} failure(s)`); process.exit(1); }
 console.log('\nunit-sections: all passed');

@@ -321,8 +321,11 @@ A condensed summary follows. See the live `tools/list` from the running server (
 - `modify_device` - Edit top-level fields (name, roomID, enabled, visible) and nested properties in a single verified PUT
 - `get_rooms` - List rooms (each carries its sectionID)
 - `get_sections` - List room sections with the rooms in each; ids for create_room/modify_room sectionID
+- `create_section` / `modify_section` - Create or rename a section (names over 20 chars refused: HC3 cuts them silently)
+- `move_section` - Reorder sections as the web UI does (`beforeSectionId`, or `toEnd`)
+- `delete_section` - Delete a section; refuses one with rooms unless `reassign_to` (HC3 would delete the rooms with it)
 - `get_room` - Get a single room by id
-- `create_room` - Create a new room (pre-validates 20-char name limit)
+- `create_room` - Create a new room (name, sectionID, category and icon all required by HC3; pre-validates 20-char name limit)
 - `modify_room` - Update a room via read-modify-write + verify
 - `delete_room` - Delete a room, with guards for the default room and rooms with devices (reassign_to target)
 - `assign_devices_to_room` - Batch-move devices to a room (groupAssignment), with per-device post-move verify
