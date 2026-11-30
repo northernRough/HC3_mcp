@@ -571,7 +571,7 @@
   },
   {
     "name": "create_room",
-    "description": "Create a new room via POST /api/rooms. Returns the room with its HC3-assigned id. Post-create verify by refetch.",
+    "description": "Create a new room via POST /api/rooms. HC3 refuses the create (400 \"name, sectionID, category or icon not given\") unless all four are present, so all four are required here (verified 20 Nov 2026). Returns the room with its HC3-assigned id. Post-create verify by refetch.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -581,15 +581,15 @@
         },
         "sectionID": {
           "type": "number",
-          "description": "Parent section id (list them with get_sections)."
+          "description": "Parent section id (list them with get_sections). Required by HC3."
         },
         "icon": {
           "type": "string",
-          "description": "Icon name (e.g. \"room_living\"). Defaults to HC3 default if omitted."
+          "description": "Icon name, e.g. \"unsigned\" (HC3's plain default) or one an existing room uses (get_rooms). Required by HC3."
         },
         "category": {
           "type": "string",
-          "description": "Room category (e.g. \"livingroom\", \"bedroom\", \"other\")."
+          "description": "Room category, e.g. \"other\", \"livingroom\", \"bedroom\". Required by HC3."
         },
         "visible": {
           "type": "boolean",
@@ -597,7 +597,10 @@
         }
       },
       "required": [
-        "name"
+        "name",
+        "sectionID",
+        "category",
+        "icon"
       ]
     }
   },
@@ -658,6 +661,22 @@
         "name",
         "type",
         "roomId"
+      ]
+    }
+  },
+  {
+    "name": "create_section",
+    "description": "Create a room section (the grouping above rooms) via POST /api/sections. HC3 adds it at the END of the order; use move_section to place it. Names over 20 characters are refused here because HC3 silently cuts them to 20. Verified by read-back. Returns {sectionId, section}.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Section name, at most 20 characters."
+        }
+      },
+      "required": [
+        "name"
       ]
     }
   },
@@ -891,6 +910,26 @@
       },
       "required": [
         "sceneId"
+      ]
+    }
+  },
+  {
+    "name": "delete_section",
+    "description": "Delete a section via DELETE /api/sections/{id}. **HC3 deletes every room in the section along with it** (devices survive, moved to the default room; the rooms' names, icons and settings are lost) — verified 20 Nov 2026. So this refuses a section that still has rooms unless `reassign_to` names another section: the rooms are moved there first (each verified), then the section is deleted. Refuses to delete the last section. Verified by read-back.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "number",
+          "description": "Section to delete."
+        },
+        "reassign_to": {
+          "type": "number",
+          "description": "Section to move this section's rooms into before deleting. Required if it has rooms."
+        }
+      },
+      "required": [
+        "sectionId"
       ]
     }
   },
@@ -2508,6 +2547,51 @@
       "required": [
         "sceneId",
         "properties"
+      ]
+    }
+  },
+  {
+    "name": "modify_section",
+    "description": "Rename a section via PUT /api/sections/{id}, verified by read-back. Only the name can be changed this way: HC3 accepts a sortOrder in the same PUT and ignores it, so order is changed with move_section. Names over 20 characters are refused (HC3 would cut them silently).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "number",
+          "description": "Section id (get_sections)."
+        },
+        "name": {
+          "type": "string",
+          "description": "New name, at most 20 characters."
+        }
+      },
+      "required": [
+        "sectionId",
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "move_section",
+    "description": "Reorder sections the way the HC3 web UI does (POST /api/sortOrder, action \"slide\"). Pass `beforeSectionId` to put the section immediately above that one (whichever direction it moves), or `toEnd: true` to make it last — one slide cannot do that, so the sections below it are slid above it one by one. Verified 20 Nov 2026 on throwaway sections. Refuses unknown ids and a section placed before itself: HC3 sends a section to the TOP when the target is not a section id, and stops answering for 15 s when the two are equal. Returns the new order.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "number",
+          "description": "Section to move."
+        },
+        "beforeSectionId": {
+          "type": "number",
+          "description": "Put it immediately above this section. Use the current first section to make it first."
+        },
+        "toEnd": {
+          "type": "boolean",
+          "description": "Make it the last section instead."
+        }
+      },
+      "required": [
+        "sectionId"
       ]
     }
   },

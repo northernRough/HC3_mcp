@@ -73,6 +73,24 @@ export async function sweepOrphans(call, log = () => {}) {
         }
     } catch (e) { log(`orphan-sweep devices: ${e.message}`); }
 
+    // Sections (and their rooms). Rooms first: deleting a section deletes its
+    // rooms anyway, but delete_section refuses one that is not empty.
+    try {
+        const r = await call('get_sections', {});
+        const secs = unwrap(r)?.sections;
+        if (Array.isArray(secs)) {
+            for (const s of secs) {
+                if (typeof s.name !== 'string' || !s.name.startsWith(ORPHAN_PREFIX_HY)) continue;
+                for (const room of s.rooms ?? []) {
+                    try { await call('delete_room', { roomId: room.id }); removed++; }
+                    catch (e) { log(`orphan-sweep: delete room ${room.id} failed: ${e.message}`); }
+                }
+                try { await call('delete_section', { sectionId: s.id }); removed++; }
+                catch (e) { log(`orphan-sweep: delete section ${s.id} failed: ${e.message}`); }
+            }
+        }
+    } catch (e) { log(`orphan-sweep sections: ${e.message}`); }
+
     // Custom events
     try {
         const r = await call('get_custom_events', {});

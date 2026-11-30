@@ -61,7 +61,7 @@ Which Claude surface is talking to the server matters here:
 
 - **Claude Desktop** and **Claude Code with stdio** — no HTTP, no token. Skip this section.
 - **Claude Code with HTTP transport** (`claude mcp add --transport http --header "Authorization: Bearer ..."`) — can pass a static bearer token. Use `MCP_HTTP_TOKEN` and you're done.
-- **claude.ai custom connectors** (web app and the iOS / Android mobile apps) — at time of writing these only support OAuth 2.1 with Dynamic Client Registration and **cannot send a static `Authorization: Bearer …` header**. This is the case that needs the workaround below.
+- **claude.ai custom connectors** (web app and the iOS / Android mobile apps) — the token can be entered when the connector is **created**, and is sent as the request header (bare, without `Bearer `; accepted since 4.45.1). The connector's edit panel has no token field, so after rotating `MCP_HTTP_TOKEN` you must **delete the connector and add it again** with the new token. The unauthenticated workaround below is only needed if you cannot use a token at all.
 
 To use the server from a claude.ai custom connector (web or mobile), disable bearer auth on the MCP layer and rely on an external authentication layer (Cloudflare Access, a reverse proxy with auth, IP allowlists, etc.) to enforce identity:
 
@@ -321,8 +321,11 @@ A condensed summary follows. See the live `tools/list` from the running server (
 - `modify_device` - Edit top-level fields (name, roomID, enabled, visible) and nested properties in a single verified PUT
 - `get_rooms` - List rooms (each carries its sectionID)
 - `get_sections` - List room sections with the rooms in each; ids for create_room/modify_room sectionID
+- `create_section` / `modify_section` - Create or rename a section (names over 20 chars refused: HC3 cuts them silently)
+- `move_section` - Reorder sections as the web UI does (`beforeSectionId`, or `toEnd`)
+- `delete_section` - Delete a section; refuses one with rooms unless `reassign_to` (HC3 would delete the rooms with it)
 - `get_room` - Get a single room by id
-- `create_room` - Create a new room (pre-validates 20-char name limit)
+- `create_room` - Create a new room (name, sectionID, category and icon all required by HC3; pre-validates 20-char name limit)
 - `modify_room` - Update a room via read-modify-write + verify
 - `delete_room` - Delete a room, with guards for the default room and rooms with devices (reassign_to target)
 - `assign_devices_to_room` - Batch-move devices to a room (groupAssignment), with per-device post-move verify

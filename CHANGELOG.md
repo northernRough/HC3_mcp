@@ -2,6 +2,45 @@
 
 All notable changes to the "hc3-mcp-server" package will be documented in this file.
 
+## [4.46.0] - 2026-11-20
+
+### Added
+
+- `create_section`, `modify_section` (rename), `move_section` and
+  `delete_section`. All verified by read-back, tested live on sandbox sections.
+  - **`delete_section` refuses a section that still has rooms** unless
+    `reassign_to` names another section. HC3's DELETE removes every room in
+    the section with it (devices survive, moved to the default room).
+  - `move_section` uses `POST /api/sortOrder` with `action: "slide"`, as the
+    web UI does: the section lands immediately above `beforeSectionId`,
+    whichever way it moves; `toEnd: true` makes it last. A `sortOrder` sent
+    with PUT /api/sections is accepted and ignored. HC3 moves a section to the
+    top when the target is not a section id, and stops answering for 15 s
+    when the two ids are equal; both are refused before sending.
+  - Names over 20 characters are refused (HC3 cuts them silently).
+- `scripts/probe-sections*.mjs`: the throwaway probes behind the above.
+
+### Fixed
+
+- `create_room` now requires `sectionID`, `category` and `icon`. HC3 refuses
+  a room without all four (400 "name, sectionID, category or icon not
+  given"); the schema had said only `name` was needed.
+- Phase 2 test: the room block is now a section and room lifecycle. It no
+  longer skips when HC3 reports `STARTING_SERVICES` (it can report that
+  indefinitely while creation works), passes a real section id instead of a
+  room id, uses `fields` for `modify_room`, and `quickAppId` for
+  `restart_quickapp`. The orphan sweep also removes `TEST-` sections.
+
+### Documented
+
+- claude.ai custom connectors can carry the bearer token, entered when the
+  connector is created. It cannot be edited later: after rotating
+  `MCP_HTTP_TOKEN`, delete and re-add the connector. README and DEPLOYMENT
+  no longer say a connector cannot send a token.
+- HC3 serves its own OpenAPI files at `/assets/docs/hc/<name>.json`
+  (e.g. `sections.json`, `sortOrder.json`), while `/swagger/` and `api.json`
+  return the UI placeholder.
+
 ## [4.45.1] - 2026-11-20
 
 ### Fixed
