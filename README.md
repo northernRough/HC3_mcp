@@ -2,7 +2,7 @@
 
 Standalone Model Context Protocol server giving Claude, Cursor, or any MCP client live, guard-railed access to a Fibaro Home Center 3.
 
-> **Not to be confused with the unscoped `mcp-server-hc3` package on npm.** That package covers a smaller core surface (rooms, devices, scenes). This server adds QuickApp file management, Z-Wave diagnostics, profile orchestration, custom events, alarm partitions, and 130+ tools total, with verified write guardrails on all destructive operations.
+> **Not to be confused with the unscoped `mcp-server-hc3` package on npm.** That package covers a smaller core surface (rooms, devices, scenes). This server adds QuickApp file management, Z-Wave diagnostics, profile orchestration, custom events, alarm partitions, and 160+ tools total, with verified write guardrails on all destructive operations.
 
 This project began as a fork of [jangabrielsson/HC3_mcp](https://github.com/jangabrielsson/HC3_mcp) but has since been substantially rewritten — the tool surface grew roughly 3×, every write tool gained read-modify-write + post-write-verify guards, an HTTP transport was added for remote use, and (in 3.4.0) the codebase was rearchitected from a single 7,300-line class into 23 per-domain modules. Credit to [jgab](https://github.com/jangabrielsson) for the original concept and starting point.
 
@@ -387,6 +387,8 @@ A condensed summary follows. See the live `tools/list` from the running server (
 - `get_climate_zones` - List climate zones
 - `get_climate_zone` - Get a single climate zone
 - `update_climate_zone` - Update climate zone settings
+- `create_climate_zone` - Create a zone (POST takes only the name, so the rest is a verified PUT); `copyFrom` copies schedule, vacation and strategy but never devices or sensors; slot gap (cooling >= heating + 2) checked first; reports each profile's action for it
+- `delete_climate_zone` - Delete a zone; refuses while a profile names it unless `force` (HC3 would silently drop those profile entries)
 
 ### Alarm
 - `get_alarm_partitions` - List alarm partitions

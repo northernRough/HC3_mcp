@@ -224,6 +224,29 @@ property attributes (\`{"properties": [...]}\`) are dropped, returning id and na
 only. filter_devices evaluates both itself since 4.35.0; anything calling the
 endpoint directly gets a confident empty answer.
 
+### Climate zones: create, partial days, empty devices, delete
+Probed on throwaway zones, 30 Nov 2026 (scripts/probe-climate-zones*.mjs):
+- \`POST /api/panels/climate\` \`{name}\` answers 200 with the stored zone; the id is
+  the next free one. It **ignores every other field in the body**: a full
+  properties block, even one with an invalid slot gap, comes back as defaults
+  (Schedule, Heat, 07:00 20/22, 09:00 19/21, 17:00 20/22, 22:00 18/20,
+  vacation Heat 18/26, handTimestamp 0, no devices or sensors). Set anything
+  else with a PUT afterwards; \`create_climate_zone\` does this.
+- A new zone is **not** added to any profile, and a new profile starts with no
+  zones.
+- PUT merges top-level property keys, but **a day object replaces the whole
+  day**: sending only \`monday.morning\` heat/cool set its hour and minute to 0 and
+  zeroed \`monday.day\`, \`evening\` and \`night\`. Send every day whole.
+- A properties PUT carrying \`devices: []\` is refused (400 "properties have no
+  devices"); the same PUT without the \`devices\` key is accepted and stored, so a
+  zone can hold schedule, vacation settings and sensors with no device.
+- The slot gap is 2: temperatureCooling 0, 1 and 1.5 above temperatureHeating
+  are refused (400 "<day> <slot> incorrect distance ..."), 2 is accepted.
+- \`DELETE /api/panels/climate/{id}\` answers 200 (empty) and the GET then 404s.
+  It succeeds even when a profile names the zone, and **silently drops the
+  zone from those profiles**; \`delete_climate_zone\` refuses unless \`force\`.
+  A second DELETE 404s.
+
 ### Missing assets answer 200
 Not a write, but the same family and it breaks the same reasoning: HC3 does not
 404 a missing asset. It answers **200 with a placeholder** — a 1888-byte
