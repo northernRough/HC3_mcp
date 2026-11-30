@@ -2,6 +2,40 @@
 
 All notable changes to the "hc3-mcp-server" package will be documented in this file.
 
+## [4.47.0] - 2026-11-30
+
+### Added
+
+- `create_climate_zone`: HC3's POST takes only the name and ignores any
+  properties sent with it, so this POSTs the name, then PUTs the rest and
+  verifies every submitted field by read-back.
+  - `copyFrom` starts from another zone's schedule, heat/cool mode, vacation
+    settings and calculation strategy. Devices and temperatureSensors are never
+    copied, so a new zone cannot take over another zone's thermostat, and no
+    manual (hand*) setting is copied.
+  - Every day is sent whole (HC3 replaces a day object and zeroes what it
+    omits); slots with temperatureCooling less than 2 above temperatureHeating
+    are refused before anything is created, naming the slot; a device that
+    already belongs to another zone, or a duplicate name, is refused.
+  - If the follow-up PUT is refused, the half-made zone is deleted again.
+  - Reports each profile's action for the new zone (HC3 adds it to none).
+- `delete_climate_zone`: refuses while any profile names the zone (HC3 deletes
+  it anyway and silently drops those entries) unless `force: true`; confirms
+  the 404 and that no profile still names it.
+- `scripts/probe-climate-zones*.mjs`: the throwaway probes behind the above.
+
+### Fixed
+
+- `update_climate_zone` on a zone with no devices: the merged body carried
+  `devices: []`, which HC3 refuses ("properties have no devices"). An empty
+  device list is now left out of the PUT.
+
+### Documented
+
+- API notes (`silent_writes`): climate zone POST ignores properties, partial
+  day objects are zeroed, `devices: []` refused, slot gap is 2, DELETE drops
+  the zone from profiles.
+
 ## [4.46.0] - 2026-11-20
 
 ### Added

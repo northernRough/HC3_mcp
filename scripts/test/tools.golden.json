@@ -375,6 +375,43 @@
     }
   },
   {
+    "name": "create_climate_zone",
+    "description": "Create a climate zone. HC3's POST /api/panels/climate takes only the name and **silently ignores any properties in the same body** (a full schedule comes back as defaults; verified 30 Nov 2026), so this POSTs the name and then PUTs the rest, and re-fetches to verify every submitted field (throws on any mismatch). HC3 defaults for a bare zone: Schedule, Heat, 07:00 20/22, 09:00 19/21, 17:00 20/22, 22:00 18/20, vacation Heat 18/26, no devices or sensors. Traps handled here: every day is sent whole, because HC3 replaces a day object outright and zeroes the slots it omits; each slot needs temperatureCooling at least 2 above temperatureHeating or HC3 refuses the whole write (400 \"<day> <slot> incorrect distance ...\"), so this is checked before anything is created and the bad slots named; HC3 refuses a properties write carrying `devices: []`, so an empty device list is simply left out. `copyFrom` starts from another zone's schedule, heat/cool mode, vacation settings and calculation strategy; devices and temperatureSensors are NEVER copied (they stay empty unless supplied), so a new zone cannot take over another zone's thermostat, and no manual (hand*) setting is copied. HC3 does **not** add a new zone to any profile: the result lists each profile's action for it (normally \"none\"). This tool never changes profiles; use set_profile_climate_zone_action. If the follow-up PUT is refused, the half-made zone is deleted and the HC3 error returned.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Zone name."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Default true."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "Schedule",
+            "Manual",
+            "Vacation"
+          ],
+          "description": "Zone mode, default \"Schedule\". \"Manual\" sets a manual mode; only use it if asked."
+        },
+        "copyFrom": {
+          "type": "number",
+          "description": "Existing zone id to copy schedule, heat/cool mode, vacation settings and calculationStrategy from. Devices and sensors are not copied."
+        },
+        "properties": {
+          "type": "object",
+          "description": "Optional, applied over copyFrom (or HC3's defaults): mode (\"Heat\"|\"Cool\"|\"Auto\"|\"Off\"); monday..sunday, each {morning, day, evening, night} of {hour, minute, temperatureHeating, temperatureCooling} (partial days are merged onto the base and sent whole); vacationMode, vacationSetPointHeating, vacationSetPointCooling; devices (thermostat/hvacSystem device ids; must not belong to another zone); temperatureSensors (sensor device ids); calculationStrategy (e.g. \"avg\", \"min\", \"max\")."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
     "name": "create_custom_event",
     "description": "Create a new custom event",
     "inputSchema": {
@@ -677,6 +714,26 @@
       },
       "required": [
         "name"
+      ]
+    }
+  },
+  {
+    "name": "delete_climate_zone",
+    "description": "Delete a climate zone via DELETE /api/panels/climate/{id}. HC3 deletes it **even when a profile still names it, and silently drops it from those profiles** (verified 30 Nov 2026), so this refuses while any profile has an entry for the zone and lists those profiles; pass force: true to delete anyway. Verified afterwards: the GET by id must 404 and no profile may still name it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "zoneId": {
+          "type": "number",
+          "description": "Climate zone id."
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Delete even though profiles name the zone (their entries for it are dropped by HC3)."
+        }
+      },
+      "required": [
+        "zoneId"
       ]
     }
   },
