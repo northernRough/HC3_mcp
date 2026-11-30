@@ -14,7 +14,7 @@ If you only want local desktop use (Claude Desktop / Claude Code on your Mac), *
 
 There are two valid deployment shapes for the HTTP transport, and they pick different tools at the door.
 
-**Shape A — bearer on the MCP server, optional Cloudflare Access.** The MCP server requires `Authorization: Bearer <MCP_HTTP_TOKEN>` on every request. Use this when your client *can* send a static `Authorization` header — that includes `curl`, custom scripts, the OpenAI Responses API, and most desktop MCP clients via local stdio (which never go over HTTP anyway). This was the only mode supported by 3.2.x. **Does not work with claude.ai's "Add custom connector" UI**, which only supports OAuth 2.1 with Dynamic Client Registration and cannot send a static bearer.
+**Shape A — bearer on the MCP server, optional Cloudflare Access.** The MCP server requires `Authorization: Bearer <MCP_HTTP_TOKEN>` on every request. Use this when your client *can* send a static `Authorization` header — that includes `curl`, custom scripts, the OpenAI Responses API, and most desktop MCP clients via local stdio (which never go over HTTP anyway). This was the only mode supported by 3.2.x. Also works with claude.ai's "Add custom connector" UI: the token is entered when the connector is created (see below).
 
 **Shape B — unauthenticated MCP origin, Cloudflare Access as the sole identity layer.** The MCP server runs with `MCP_HTTP_ALLOW_UNAUTH=true`, accepting any request that reaches it. Cloudflare Access in front of the tunnel enforces who can actually reach it — service tokens for cloud callers (claude.ai), SSO for browsers. Use this when your client cannot send a static bearer (notably **claude.ai's custom connector**). Available in 3.3.0 and later.
 
@@ -464,7 +464,9 @@ curl -s -X POST https://mcp.your-domain.example/mcp \
 
 ### claude.ai custom connector (Shape B only)
 
-claude.ai's **Add custom connector** UI supports OAuth 2.1 with Dynamic Client Registration as the only authentication mechanism. It cannot send a static `Authorization: Bearer …` header, and there is no "Custom headers" field. This is why Shape B exists.
+> **Update (4.46.0):** claude.ai's **Add custom connector** UI now accepts a token when the connector is created, and sends it as the bare request header (accepted since 4.45.1), so Shape A works. The token cannot be changed afterwards: the edit panel has no token field. After rotating `MCP_HTTP_TOKEN`, delete the connector and add it again with the new token. The Shape B notes below are kept for setups that cannot use a token.
+
+claude.ai's **Add custom connector** UI originally supported only OAuth 2.1 with Dynamic Client Registration and could not send a static `Authorization: Bearer …` header. This is why Shape B exists.
 
 1. Go to https://claude.ai → settings → **Connectors**.
 2. **Add custom connector**.

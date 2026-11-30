@@ -61,7 +61,7 @@ Which Claude surface is talking to the server matters here:
 
 - **Claude Desktop** and **Claude Code with stdio** — no HTTP, no token. Skip this section.
 - **Claude Code with HTTP transport** (`claude mcp add --transport http --header "Authorization: Bearer ..."`) — can pass a static bearer token. Use `MCP_HTTP_TOKEN` and you're done.
-- **claude.ai custom connectors** (web app and the iOS / Android mobile apps) — at time of writing these only support OAuth 2.1 with Dynamic Client Registration and **cannot send a static `Authorization: Bearer …` header**. This is the case that needs the workaround below.
+- **claude.ai custom connectors** (web app and the iOS / Android mobile apps) — the token can be entered when the connector is **created**, and is sent as the request header (bare, without `Bearer `; accepted since 4.45.1). The connector's edit panel has no token field, so after rotating `MCP_HTTP_TOKEN` you must **delete the connector and add it again** with the new token. The unauthenticated workaround below is only needed if you cannot use a token at all.
 
 To use the server from a claude.ai custom connector (web or mobile), disable bearer auth on the MCP layer and rely on an external authentication layer (Cloudflare Access, a reverse proxy with auth, IP allowlists, etc.) to enforce identity:
 

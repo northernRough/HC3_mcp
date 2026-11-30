@@ -33,6 +33,10 @@ All notable changes to the "hc3-mcp-server" package will be documented in this f
 
 ### Documented
 
+- claude.ai custom connectors can carry the bearer token, entered when the
+  connector is created. It cannot be edited later: after rotating
+  `MCP_HTTP_TOKEN`, delete and re-add the connector. README and DEPLOYMENT
+  no longer say a connector cannot send a token.
 - HC3 serves its own OpenAPI files at `/assets/docs/hc/<name>.json`
   (e.g. `sections.json`, `sortOrder.json`), while `/swagger/` and `api.json`
   return the UI placeholder.
